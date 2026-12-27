@@ -405,6 +405,28 @@ RUN_LIVE_TESTS=1 python -m unittest tests.tools.test_live_matcher -v
 
 It is strict. Each line must get the contract item of its hand-written `.matches.json`, or none for the four extra charges. Matched lines must be confident enough to skip review (0.85). The report must equal `data/invoices/expected.json`. A failure names the line, the judge's choice, its confidence and its reason; the judge's answers can vary between runs. It needs both keys in `.env` and the Nimbus items in the vector database (`python -m app.cli items sync data/contracts/nimbus.json`), which it only reads. It tests `OPENAI_MODEL` from `.env`, makes about 10 judge calls and 10 searches (well under a cent), and takes about 25 seconds. Without `RUN_LIVE_TESTS=1` it is skipped.
 
+### Tool test results
+
+Run on 2026-12-27 with Python 3.15.3: `python -m unittest discover -s tests/tools -t . -v`, plus the live AI matcher test with `RUN_LIVE_TESTS=1`.
+
+| Tool | Test file | What it checks | Result |
+|---|---|---|---|
+| Price comparison | `test_compare.py` | Match, over- and underbilled, rounding and percentage tolerance, box vs. piece and lb vs. kg, special-rate windows, tiers, discounts, credits, wrong contract or vendor, and the review guardrails | PASSED (37/37) |
+| PDF extraction | `test_extract.py` | Reading invoice and contract PDFs: text layer, drafts, retries, and the sample PDFs | PASSED (19/19) |
+| Line matching | `test_matching.py` | SKU, scanner-tolerant SKU, fuzzy description, then vector-database candidates and the AI judge (faked), including invented items and planted instructions | PASSED (20/20) |
+| Data models | `test_models.py` | Bad contract data and invented fields are rejected | PASSED (14/14) |
+| Contract pricing | `test_pricing.py` | Which price applies: special rate, then volume tier, then discount | PASSED (6/6) |
+| Report | `test_report.py` | Totals, held and not-in-contract amounts, text and JSON output, and the `check` command | PASSED (18/18) |
+| Nimbus invoices | `test_sample_invoices.py` | Both Nimbus invoices against hand-worked results: March all Match; September $355.50 overbilled, $1,498.50 not in contract | PASSED (4/4) |
+| Units | `test_units.py` | Unit names and conversion factors | PASSED (11/11) |
+| Live AI matcher | `test_live_matcher.py` | The real vector search and OpenAI judge on both Nimbus invoices: every line gets its labelled item, confidently enough to skip review, and both reports equal the expected results | PASSED (3/3), run live |
+
+`tools/explain.py` and `tools/money.py` have no test file of their own: the comparison, report and units tests cover them.
+
+**Total tools implemented:** 9 modules in `tools/`
+
+**Tests passed:** 132/132 (129 offline, 3 live)
+
 ---
 
 ## Adding a new part
