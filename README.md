@@ -13,7 +13,8 @@ The agent is built in parts, one a week. Each part adds one layer and has its ow
 ## Setup
 
 ```bash
-cd Fin_leakage_find_Agent
+git clone https://github.com/sureshadi/fin-leakage-agent.git
+cd fin-leakage-agent
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt   # installs this folder's code (editable) and its dependencies
@@ -55,7 +56,7 @@ Fin_leakage_find_Agent/
 ├── app/            How to run it: cli.py (command line) and streamlit_app.py (chatbot)
 ├── tests/          ingestion/ and tools/, one folder per part; fixtures/ (test data); fakes.py is an in-memory vector database
 ├── data/           contracts/ (the 4 carrier agreements: PDFs and price lists), invoices/ (the Nimbus bills, with expected results)
-├── docs/           design.md (design and implementation), images/ (screenshots)
+├── docs/           assignment_brief.pdf, design.md (design and implementation), rag-notes.md (Part 1 background), images/
 ├── pyproject.toml  Package definition, dependencies and the fin-leakage command
 └── requirements.txt
 ```
@@ -87,6 +88,9 @@ question ─► vector database search (top k chunks) ─► OpenAI gpt-6.2-sol 
 | `ingestion/config.py` | Settings read from `.env`, with defaults and checks |
 
 ### How chunking and storage work
+
+The reasoning behind section chunking, follow-up questions and `verify` is in [docs/rag-notes.md](docs/rag-notes.md).
+
 
 | Setting | Value |
 |---|---|
@@ -407,6 +411,6 @@ Each weekly part follows the same pattern:
 python -m unittest -v
 ```
 
-Runs every part's tests from this folder. `../run_tests.sh` in the repo root runs these together with the other apps' tests.
+Runs every part's tests from this folder.
 
-`pip install -r requirements.txt` also installs a `fin-leakage` command that does the same as `python -m app.cli`. It doesn't work while this folder is in iCloud Drive (as under `~/Documents`): iCloud hides `.venv`, and Python then skips the editable install. `python -m app.cli` works either way.
+`pip install -r requirements.txt` also installs a `fin-leakage` command that does the same as `python -m app.cli`. Keep the project outside iCloud Drive (for example not under `~/Documents`): iCloud hides `.venv`, Python then skips the editable install, and `fin-leakage` stops working. `python -m app.cli` works either way.

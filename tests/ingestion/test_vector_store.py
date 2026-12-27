@@ -187,7 +187,7 @@ class PathTests(unittest.TestCase):
     """ingestion/config.py sits one level down; the paths it builds must point to the app folder and the docs."""
 
     def test_project_dir_is_the_app_folder(self):
-        self.assertEqual(config.PROJECT_DIR.name, "Fin_leakage_find_Agent")
+        self.assertTrue((config.PROJECT_DIR / "pyproject.toml").is_file())
         self.assertTrue((config.PROJECT_DIR / "app" / "cli.py").is_file())
 
     def test_docs_dir_finds_the_contracts(self):
