@@ -204,20 +204,51 @@ def cmd_ask(kb: vector_store.Store, args: argparse.Namespace) -> int:
         ask(question, history)
 
 
-def make_matcher(model: str):
-    """A Matcher that connects to Pinecone and OpenAI only when a line needs them."""
-    from ingestion import sync_contract_items
-    from tools import matching
+class LiveMatchers:
+    """Makes a Matcher per contract. They share one vector-database connection and one LLM judge,
+    each created only when a line first needs it. Close it (or use `with`) to release the connection."""
 
-    def item_index():
-        check_keys(("PINECONE_API_KEY",))
-        return sync_contract_items.ItemIndex(vector_store.connect().index)
+    def __init__(self, model: str):
+        self.model = model
+        self._items = None
+        self._judge = None
 
-    def judge():
-        check_keys(("OPENAI_API_KEY",))
-        return matching.make_llm_judge(ask_contracts.make_llm(model))
+    def _item_index(self):
+        if self._items is None:
+            from ingestion import sync_contract_items
 
-    return lambda contract: matching.Matcher(contract, items=item_index, judge=judge)
+            check_keys(("PINECONE_API_KEY",))
+            self._items = sync_contract_items.ItemIndex(vector_store.connect().index)
+        return self._items
+
+    def _make_judge(self):
+        if self._judge is None:
+            from tools import matching
+
+            check_keys(("OPENAI_API_KEY",))
+            self._judge = matching.make_llm_judge(ask_contracts.make_llm(self.model))
+        return self._judge
+
+    def __call__(self, contract):
+        from tools import matching
+
+        return matching.Matcher(contract, items=self._item_index, judge=self._make_judge)
+
+    def close(self) -> None:
+        if self._items is not None:
+            self._items.close()
+            self._items = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc) -> None:
+        self.close()
+
+
+def make_matcher(model: str) -> LiveMatchers:
+    """Matchers that connect to the vector database and OpenAI only when a line needs them."""
+    return LiveMatchers(model)
 
 
 def make_extractor(model: str):
@@ -261,15 +292,19 @@ def cmd_check(args: argparse.Namespace) -> int:
     from tools.extract import ExtractionError
     from tools.matching import MatchingError
 
+    matchers = None if args.matches else make_matcher(args.model)
     try:
         result = report.check_files(
             args.invoice, args.contract, args.matches,
-            make_matcher=None if args.matches else make_matcher(args.model),
+            make_matcher=matchers,
             extractor=make_extractor(args.model),
         )
     except (OSError, ValidationError, ValueError, MatchingError, ExtractionError) as error:
         print(f"Could not check the invoice: {error}", file=sys.stderr)
         return 1
+    finally:
+        if matchers is not None:
+            matchers.close()
     print(result.model_dump_json(indent=2) if args.json else report.format_text(result))
     return 0
 
@@ -292,7 +327,8 @@ def cmd_items_sync(args: argparse.Namespace) -> int:
     except Exception as error:
         print(f"Could not connect to the vector database: {error}", file=sys.stderr)
         return 1
-    index.sync(contract, progress=print)
+    with index:
+        index.sync(contract, progress=print)
     return 0
 
 
@@ -311,6 +347,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Could not connect to the vector database: {error}", file=sys.stderr)
         return 1
 
+    with kb:
+        return run_store_command(kb, args)
+
+
+def run_store_command(kb, args: argparse.Namespace) -> int:
     if args.command == "ingest":
         return cmd_ingest(kb, args.paths)
     if args.command == "list":

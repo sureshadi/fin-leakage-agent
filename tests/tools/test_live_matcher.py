@@ -39,14 +39,14 @@ class LiveMatcherTests(unittest.TestCase):
     def setUpClass(cls):
         from app import cli
 
-        make_matcher = cli.make_matcher(config.SETTINGS["default_model"])
         cls.runs = {}
-        for name, spec in EXPECTED.items():
-            invoice = report.load_invoice(INVOICES / f"{name}.json")
-            contract = report.load_contract(DATA / spec["contract"])
-            matches = make_matcher(contract).match_invoice(invoice)
-            labels = {m["line_id"]: m for m in json.loads((INVOICES / f"{name}.matches.json").read_text())}
-            cls.runs[name] = (matches, labels, report.build_report(invoice, contract, matches))
+        with cli.make_matcher(config.SETTINGS["default_model"]) as make_matcher:
+            for name, spec in EXPECTED.items():
+                invoice = report.load_invoice(INVOICES / f"{name}.json")
+                contract = report.load_contract(DATA / spec["contract"])
+                matches = make_matcher(contract).match_invoice(invoice)
+                labels = {m["line_id"]: m for m in json.loads((INVOICES / f"{name}.matches.json").read_text())}
+                cls.runs[name] = (matches, labels, report.build_report(invoice, contract, matches))
 
     def test_every_line_gets_its_labelled_item(self):
         for name, (matches, labels, _) in self.runs.items():

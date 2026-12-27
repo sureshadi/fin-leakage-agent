@@ -26,6 +26,31 @@ BATCH_SIZE = 96  # Pinecone's per-request limit for an index that embeds text
 
 # ---------- Pinecone ----------
 
+class IndexConnection:
+    """close() and `with` for a class that holds a Pinecone index connection in self.index.
+
+    Closing releases the connection's sockets. It is safe to call twice, and an index without
+    close() (such as the tests' fake) is left as it is.
+    """
+
+    index: object
+    _closed = False
+
+    def close(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        close = getattr(self.index, "close", None)
+        if close is not None:
+            close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc) -> None:
+        self.close()
+
+
 @dataclass
 class Match:
     id: str
@@ -69,7 +94,7 @@ def _iter_ids(listing) -> Iterable[str]:
         yield record.id
 
 
-class Store:
+class Store(IndexConnection):
     def __init__(self, index, namespace: str = NAMESPACE):
         self.index = index
         self.namespace = namespace
@@ -210,12 +235,14 @@ def ensure_index(pc, name: str = INDEX_NAME) -> None:
 
 
 def connect(name: str = INDEX_NAME) -> Store:
-    """Connect to Pinecone (key from .env or the environment) and return a Store."""
+    """Connect to Pinecone (key from .env or the environment) and return a Store. Close it when done."""
     missing = missing_keys()
     if "PINECONE_API_KEY" in missing:
         raise RuntimeError("PINECONE_API_KEY is not set")
     from pinecone import Pinecone
 
-    pc = Pinecone(api_key=os.environ["PINECONE_API_KEY"])
-    ensure_index(pc, name)
-    return Store(pc.index(name=name))
+    # The client manages indexes; it is needed only to check the index here, so it is closed.
+    # The index connection has its own HTTP client and stays open until Store.close().
+    with Pinecone(api_key=os.environ["PINECONE_API_KEY"]) as pc:
+        ensure_index(pc, name)
+        return Store(pc.index(name=name))

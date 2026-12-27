@@ -21,7 +21,7 @@ from .config import SETTINGS
 from tools.models import Contract, ContractItem
 
 from .chunk_contracts import TEXT_FIELD
-from .vector_store import BATCH_SIZE, Store, _iter_ids
+from .vector_store import BATCH_SIZE, IndexConnection, Store, _iter_ids
 
 ITEMS_NAMESPACE = SETTINGS["items_namespace"]
 SEPARATOR = "::"
@@ -54,7 +54,7 @@ class SyncResult:
     searchable: bool
 
 
-class ItemIndex:
+class ItemIndex(IndexConnection):
     def __init__(self, index, namespace: str = ITEMS_NAMESPACE):
         self.index = index
         self.namespace = namespace
