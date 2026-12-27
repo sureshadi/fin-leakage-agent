@@ -21,6 +21,8 @@ pip install -r requirements.txt   # installs this folder's code (editable) and i
 cp .env.example .env              # add OPENAI_API_KEY and PINECONE_API_KEY
 ```
 
+The project is developed and tested on Python 3.15; `.python-version` asks uv for it. With [uv](https://docs.astral.sh/uv/), replace the `venv` and `pip` lines with `uv venv --python 3.15`, `source .venv/bin/activate` and `uv pip install -r requirements.txt`.
+
 The vector database is [Pinecone](https://app.pinecone.io), where the API key comes from. Its index, `rag-docs`, is created automatically on first use (serverless, aws us-east-1). OpenAI answers questions, reads PDFs and judges uncertain matches.
 
 Run every command from this folder: the command line as `python -m app.cli …`, the chatbot with `python -m streamlit run app/streamlit_app.py`, and the tests with `python -m unittest`.
