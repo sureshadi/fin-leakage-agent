@@ -395,6 +395,14 @@ python -m unittest discover -s tests/tools -t .
 
 Pricing, units, comparison, matching (with a fake vector database and a fake judge), extraction (with a mock model), the report, and both Nimbus invoices against their expected results. Some tests use the 10-line example invoice and contract from the design doc, kept as test data in `tests/fixtures/acme/`. No keys or network needed.
 
+**Live AI matcher test (opt-in).** The tests above use hand-written matches, so they check the pricing rules, not the AI matcher. This one runs the real matcher, the vector search and the OpenAI judge, on both Nimbus invoices:
+
+```bash
+RUN_LIVE_TESTS=1 python -m unittest tests.tools.test_live_matcher -v
+```
+
+It is strict. Each line must get the contract item of its hand-written `.matches.json`, or none for the four extra charges. Matched lines must be confident enough to skip review (0.85). The report must equal `data/invoices/expected.json`. A failure names the line, the judge's choice, its confidence and its reason; the judge's answers can vary between runs. It needs both keys in `.env` and the Nimbus items in the vector database (`python -m app.cli items sync data/contracts/nimbus.json`), which it only reads. It tests `OPENAI_MODEL` from `.env`, makes about 10 judge calls and 10 searches (well under a cent), and takes about 25 seconds. Without `RUN_LIVE_TESTS=1` it is skipped.
+
 ---
 
 ## Adding a new part
