@@ -7,7 +7,7 @@ name = "fin-leakage-find-agent"
 version = "0.1.0"
 description = "Fin_leakage_find_Agent: check vendor invoice prices against contracts, and ask questions about contracts stored in Pinecone"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 dependencies = [
     "pinecone>=10.3",
     "langchain-openai>=1.8",

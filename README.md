@@ -21,7 +21,17 @@ pip install -r requirements.txt   # installs this folder's code (editable) and i
 cp .env.example .env              # add OPENAI_API_KEY and PINECONE_API_KEY
 ```
 
-The project is developed and tested on Python 3.15; `.python-version` asks uv for it. With [uv](https://docs.astral.sh/uv/), replace the `venv` and `pip` lines with `uv venv --python 3.15`, `source .venv/bin/activate` and `uv pip install -r requirements.txt`.
+The project is developed and tested on Python 3.15; `.python-version` asks uv for it.
+
+**With [uv](https://docs.astral.sh/uv/)** (instead of the `venv` and `pip` lines):
+
+```bash
+uv sync                           # builds .venv with the exact versions in uv.lock
+uv run python -m app.cli ask "when is the due date for payment"
+uv run fin-leakage ask "when is the due date for payment"        # the same, shorter
+```
+
+`uv run` runs a command in `.venv`, first syncing it to `uv.lock`, so there is no `activate` step. Put `uv run` in front of any command in this README, for example `uv run python -m unittest`. After changing the dependencies in `pyproject.toml`, run `uv lock` and commit the new `uv.lock`.
 
 The vector database is [Pinecone](https://app.pinecone.io), where the API key comes from. Its index, `rag-docs`, is created automatically on first use (serverless, aws us-east-1). OpenAI answers questions, reads PDFs and judges uncertain matches.
 
